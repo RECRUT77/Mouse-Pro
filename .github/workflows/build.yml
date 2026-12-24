@@ -1,0 +1,20 @@
+name: Build RECRUT33
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Extrair ZIPs da raiz e compilar
+        run: |
+          find . -maxdepth 1 -iname "*.zip" -exec unzip -oq {} \;
+          SETTINGS=$(grep -rl --include=settings.gradle.kts 'rootProject.name = "RECRUT33"' . | head -n 1)
+          if [ -z "$SETTINGS" ]; then echo "::error::Envie o RECRUT33.zip para a raiz do repositorio"; ls -la; exit 1; fi
+          cd "$(dirname "$SETTINGS")"
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+          mkdir -p "$GITHUB_WORKSPACE/saida" && cp app/build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/saida/"
+      - uses: actions/upload-artifact@v4
+        with: { name: RECRUT33-v1.0-debug-apk, path: saida/*.apk }
